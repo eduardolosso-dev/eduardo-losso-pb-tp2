@@ -1,0 +1,98 @@
+@startuml
+title UC03 – Registrar devolução (Diagrama de Sequência)
+actor "Membro" as Membro
+actor "Bibliotecário" as Ator
+participant ":Main" as Main
+participant "biblioteca : Biblioteca" as Bib
+participant "operador : Pessoa" as Op
+participant "emprestimo : Emprestimo" as Emp
+participant "multa : Multa" as Mul
+participant "membro : Membro" as Mem
+participant "exemplar : Exemplar" as Ex
+
+Membro -> Ator : entrega o exemplar
+Ator -> Main : informa código de patrimônio\ne estado de conservação
+note right of Main
+  dataDevolucao é obtida pelo sistema:
+  uso normal → LocalDate.now();
+  demonstração → data fixa de simulação.
+end note
+Main -> Bib : registrarDevolucao(operador, codigoPatrimonio,\ndataDevolucao, estado)
+activate Bib
+
+Bib -> Bib : verificarPermissao(operador)
+Bib -> Op : podeRealizarOperacaoAdministrativa()
+Op --> Bib : boolean
+break operador sem permissão
+  Bib --> Main : RegraDeNegocioException
+  Main --> Ator : exibe motivo da recusa
+  Ator --> Membro : informa a recusa
+end
+
+Bib -> Bib : buscarExemplar(codigoPatrimonio)
+break exemplar inexistente (buscarExemplar retorna null)
+  Bib --> Main : RegraDeNegocioException
+  Main --> Ator : exibe motivo da recusa
+  Ator --> Membro : informa a recusa
+end
+
+Bib -> Bib : buscarEmprestimoAtivo(exemplar)
+break exemplar sem empréstimo ativo (buscarEmprestimoAtivo retorna null)
+  Bib --> Main : RegraDeNegocioException
+  Main --> Ator : exibe motivo da recusa
+  Ator --> Membro : informa a recusa
+end
+
+Bib -> Emp : calcularDiasAtraso(dataDevolucao)
+Emp --> Bib : diasAtraso
+
+opt diasAtraso > 0 (devolução com atraso)
+  create Mul
+  Bib -> Mul : Multa(emprestimo, diasAtraso, valorDiarioMulta)
+  activate Mul
+  Mul -> Emp : getMembro()
+  Emp --> Mul : membro
+  note right of Mul
+    valorTotal = diasAtraso × valorDiario
+    situacaoPagamento = EM_ABERTO
+  end note
+  deactivate Mul
+  Bib -> Emp : getMembro()
+  Emp --> Bib : membro
+  Bib -> Mem : adicionarMulta(multa)
+end
+
+Bib -> Emp : encerrar(dataDevolucao)
+note right of Emp
+  grava a data efetiva da devolução
+  ativo = false
+end note
+
+Bib -> Ex : registrarDevolucao(estado)
+activate Ex
+alt estado = BOM (devolvido em bom estado)
+  note over Ex
+    estadoConservacao = BOM
+    situacao = DISPONIVEL
+  end note
+else estado = DANIFICADO (devolvido danificado)
+  note over Ex
+    estadoConservacao = DANIFICADO
+    situacao = INDISPONIVEL
+    Sem multa por dano (RF10).
+    Só volta a circular por
+    alterarEstadoConservacao (RF02).
+  end note
+end
+deactivate Ex
+
+Bib --> Main : devolução concluída
+deactivate Bib
+Main --> Ator : exibe devolução registrada
+Ator --> Membro : confirma a devolução
+
+note over Bib
+  Todas as recusas ocorrem antes de qualquer
+  alteração: não há alteração parcial.
+end note
+@enduml

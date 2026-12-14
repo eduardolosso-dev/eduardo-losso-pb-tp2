@@ -1,0 +1,43 @@
+@startuml
+title UC02 – Registrar empréstimo (Diagrama de Comunicação)
+allowmixing
+actor "Membro" as Membro
+actor "Bibliotecário" as Ator
+object ":Main" as Main
+object "biblioteca : Biblioteca" as Bib
+object "operador : Pessoa" as Op
+object "membro : Membro" as Mem
+object "emprestimoDoMembro[k] : Emprestimo" as EMem
+object "exemplar : Exemplar" as Ex
+object "emprestimo : Emprestimo" as Emp
+
+Membro --> Ator : "1: solicita empréstimo (informa matrícula e apresenta o exemplar)"
+Ator --> Main : "2: informa matrícula e código de patrimônio"
+Main --> Bib : "3: registrarEmprestimo(operador, matricula, codigoPatrimonio, dataRetirada)"
+Bib --> Bib : "3.1: verificarPermissao(operador)\n3.2: buscarMembro(matricula)\n3.5: buscarExemplar(codigoPatrimonio)\n3.8: emprestimos.add(emprestimo)"
+Bib --> Op : "3.1.1: podeRealizarOperacaoAdministrativa()"
+Bib --> Mem : "3.3: isCadastroValido()\n3.4: temLimiteDisponivel()\n3.9: adicionarEmprestimo(emprestimo)"
+Mem --> Mem : "3.4.1: contarEmprestimosAbertos()"
+Mem --> EMem : "3.4.1.1 *[para cada empréstimo do membro]: isAtivo()"
+Bib --> Ex : "3.6: podeSerEmprestado()\n3.10: marcarComoEmprestado()"
+Bib --> Emp : "3.7: Emprestimo(membro, exemplar, dataRetirada)"
+Emp --> Mem : "3.7.1: prazoDias()"
+Bib --> Main : "3.11: retorna emprestimo"
+Main --> Emp : "4: getDataPrevistaDevolucao()"
+Main --> Ator : "5 [sucesso]: exibe empréstimo registrado e data prevista\n5 [recusa]: exibe motivo da recusa"
+Ator --> Membro : "6 [sucesso]: entrega o exemplar e informa a data prevista\n6 [recusa]: informa a recusa"
+
+note bottom of Main
+  dataRetirada é obtida pelo sistema:
+  uso normal → LocalDate.now();
+  demonstração → data fixa de simulação.
+end note
+note bottom of Bib
+  Recusa: se 3.1.1, 3.3, 3.4 ou 3.6 retornar falso,
+  a Biblioteca lança RegraDeNegocioException.
+  Não ocorrem: 3.7 (criação), 3.8 e 3.9 (inclusão nas listas),
+  3.10 (alteração do exemplar), 3.11 (retorno de sucesso) e 4.
+  Nada é gravado.
+  3.4.1.1: empréstimos vencidos e não devolvidos são contados (RF06).
+end note
+@enduml

@@ -1,0 +1,100 @@
+@startuml
+title UC02 – Registrar empréstimo (Diagrama de Sequência)
+actor "Membro" as Membro
+actor "Bibliotecário" as Ator
+participant ":Main" as Main
+participant "biblioteca : Biblioteca" as Bib
+participant "operador : Pessoa" as Op
+participant "membro : Membro" as Mem
+participant "emprestimoDoMembro[k] : Emprestimo" as EMem
+participant "exemplar : Exemplar" as Ex
+participant "emprestimo : Emprestimo" as Emp
+
+Membro -> Ator : solicita empréstimo\n(informa matrícula e apresenta o exemplar)
+Ator -> Main : informa matrícula do membro\ne código de patrimônio
+note right of Main
+  dataRetirada é obtida pelo sistema:
+  uso normal → LocalDate.now();
+  demonstração → data fixa de simulação.
+  Não é digitada pelo Bibliotecário.
+end note
+Main -> Bib : registrarEmprestimo(operador, matricula,\ncodigoPatrimonio, dataRetirada)
+activate Bib
+
+Bib -> Bib : verificarPermissao(operador)
+Bib -> Op : podeRealizarOperacaoAdministrativa()
+Op --> Bib : boolean
+note right of Op
+  Polimorfismo:
+  Bibliotecario → true
+  Membro → false
+end note
+break operador sem permissão
+  Bib --> Main : RegraDeNegocioException
+  Main --> Ator : exibe motivo da recusa
+  Ator --> Membro : informa a recusa
+end
+
+Bib -> Bib : buscarMembro(matricula)
+Bib -> Mem : isCadastroValido()
+Mem --> Bib : boolean
+break cadastro inválido
+  Bib --> Main : RegraDeNegocioException
+  Main --> Ator : exibe motivo da recusa
+  Ator --> Membro : informa a recusa
+end
+
+Bib -> Mem : temLimiteDisponivel()
+activate Mem
+Mem -> Mem : contarEmprestimosAbertos()
+loop para cada emprestimoDoMembro[k]
+  Mem -> EMem : isAtivo()
+  EMem --> Mem : boolean
+end
+note right of EMem
+  Empréstimo vencido e ainda não
+  devolvido continua ativo e
+  ocupa uma vaga (RF06).
+end note
+Mem --> Bib : true se abertos < 3;\nfalse se abertos = 3
+deactivate Mem
+break temLimiteDisponivel() = false (3 empréstimos abertos)
+  Bib --> Main : RegraDeNegocioException
+  Main --> Ator : exibe motivo da recusa
+  Ator --> Membro : informa a recusa
+end
+
+Bib -> Bib : buscarExemplar(codigoPatrimonio)
+Bib -> Ex : podeSerEmprestado()
+Ex --> Bib : true se DISPONIVEL e BOM
+break exemplar emprestado, danificado ou indisponível
+  Bib --> Main : RegraDeNegocioException
+  Main --> Ator : exibe motivo da recusa
+  Ator --> Membro : informa a recusa
+end
+
+create Emp
+Bib -> Emp : Emprestimo(membro, exemplar, dataRetirada)
+Emp -> Mem : prazoDias()
+Mem --> Emp : 14 (Aluno, Funcionario) ou 21 (Professor)
+note right of Emp
+  Polimorfismo: prazoDias() é sobrescrito
+  em Professor (21). Aluno e Funcionario
+  usam o padrão de Membro (14).
+  dataPrevistaDevolucao = dataRetirada + prazoDias()
+  ativo = true
+end note
+Bib -> Bib : emprestimos.add(emprestimo)
+Bib -> Mem : adicionarEmprestimo(emprestimo)
+note right of Mem
+  Mesmo objeto nas listas
+  da Biblioteca e do Membro.
+end note
+Bib -> Ex : marcarComoEmprestado()
+Bib --> Main : emprestimo
+deactivate Bib
+
+Main -> Emp : getDataPrevistaDevolucao()
+Main --> Ator : empréstimo registrado,\ndevolver até a data prevista
+Ator --> Membro : entrega o exemplar e informa\na data prevista de devolução
+@enduml

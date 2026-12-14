@@ -1,0 +1,46 @@
+@startuml
+title UC01 – Consultar acervo (Diagrama de Sequência)
+actor "Membro" as Ator
+participant ":Main" as Main
+participant "biblioteca : Biblioteca" as Bib
+participant "livro[i] : Livro" as Livro
+participant "exemplar[j] : Exemplar" as Ex
+
+Ator -> Main : informa título, autor ou ISBN
+Main -> Bib : consultarAcervo(termo)
+activate Bib
+loop para cada livro[i] da lista livros
+  Bib -> Livro : correspondeAoTermo(termo)
+  Livro --> Bib : verdadeiro ou falso
+  opt corresponde ao termo
+    Bib -> Bib : resultado.add(livro[i])
+  end
+end
+Bib --> Main : List<Livro> resultado
+deactivate Bib
+
+alt resultado vazio
+  Main --> Ator : "Nenhum resultado encontrado"
+else resultado não vazio
+  loop para cada livro[i] do resultado
+    Main -> Livro : getTitulo()
+    Main -> Livro : getAutor()
+    Main -> Livro : getIsbn()
+    Main -> Livro : getExemplares()
+    Livro --> Main : List<Exemplar>
+    loop para cada exemplar[j] do livro
+      Main -> Ex : getCodigoPatrimonio()
+      Main -> Ex : getSituacao()
+      Main -> Ex : getEstadoConservacao()
+    end
+  end
+  Main --> Ator : exibe livros e exemplares\n(disponível, emprestado ou indisponível)
+end
+
+note right of Ex
+  exemplar[j] representa cada exemplar
+  percorrido no loop, inclusive os
+  emprestados, danificados ou
+  indisponíveis (RF04).
+end note
+@enduml

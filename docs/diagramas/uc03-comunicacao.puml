@@ -1,0 +1,47 @@
+@startuml
+title UC03 – Registrar devolução (Diagrama de Comunicação)
+allowmixing
+actor "Membro" as Membro
+actor "Bibliotecário" as Ator
+object ":Main" as Main
+object "biblioteca : Biblioteca" as Bib
+object "operador : Pessoa" as Op
+object "emprestimo : Emprestimo" as Emp
+object "multa : Multa" as Mul
+object "membro : Membro" as Mem
+object "exemplar : Exemplar" as Ex
+
+Membro --> Ator : "1: entrega o exemplar"
+Ator --> Main : "2: informa código de patrimônio e estado de conservação"
+Main --> Bib : "3: registrarDevolucao(operador, codigoPatrimonio, dataDevolucao, estado)"
+Bib --> Bib : "3.1: verificarPermissao(operador)\n3.2: buscarExemplar(codigoPatrimonio)\n3.3: buscarEmprestimoAtivo(exemplar)"
+Bib --> Op : "3.1.1: podeRealizarOperacaoAdministrativa()"
+Bib --> Emp : "3.4: calcularDiasAtraso(dataDevolucao)\n3.6 [diasAtraso > 0]: getMembro()\n3.8: encerrar(dataDevolucao)"
+Bib --> Mul : "3.5 [diasAtraso > 0]: Multa(emprestimo, diasAtraso, valorDiarioMulta)"
+Mul --> Emp : "3.5.1: getMembro()"
+Bib --> Mem : "3.7 [diasAtraso > 0]: adicionarMulta(multa)"
+Bib --> Ex : "3.9: registrarDevolucao(estado)"
+Bib --> Main : "3.10: devolução concluída"
+Main --> Ator : "4 [sucesso]: exibe devolução registrada\n4 [recusa]: exibe motivo da recusa"
+Ator --> Membro : "5 [sucesso]: confirma a devolução\n5 [recusa]: informa a recusa"
+
+note bottom of Ex
+  Efeito de 3.9:
+  [estado = BOM] → situacao = DISPONIVEL
+  [estado = DANIFICADO] → situacao = INDISPONIVEL,
+  sem multa por dano (RF10), até alterarEstadoConservacao (RF02).
+end note
+note bottom of Main
+  dataDevolucao é obtida pelo sistema:
+  uso normal → LocalDate.now();
+  demonstração → data fixa de simulação.
+end note
+note bottom of Bib
+  Fluxos alternativos (lançam RegraDeNegocioException):
+  [3.1.1 = false] operador sem permissão
+  [3.2 = null] exemplar inexistente
+  [3.3 = null] exemplar sem empréstimo ativo
+  Nesses casos, 3.4 a 3.10 não ocorrem e nada é alterado.
+  3.5.1 é chamada pelo construtor de Multa.
+end note
+@enduml

@@ -1,0 +1,246 @@
+@startuml
+title Sistema de Gestão de Biblioteca – Diagrama de Classes (TP2)
+skinparam classAttributeIconSize 0
+hide empty members
+
+class Main {
+  + {static} main(args : String[]) : void
+  - {static} cadastrarDadosIniciais(biblioteca : Biblioteca, operador : Pessoa) : void
+  - {static} consultar(biblioteca : Biblioteca, termo : String) : void
+  - {static} emprestar(biblioteca : Biblioteca, operador : Pessoa, matricula : String, codigoPatrimonio : String, dataRetirada : LocalDate) : void
+  - {static} devolver(biblioteca : Biblioteca, operador : Pessoa, codigoPatrimonio : String, dataDevolucao : LocalDate, estado : EstadoConservacao) : void
+  - {static} reservar(biblioteca : Biblioteca, matricula : String, isbn : String, dataReserva : LocalDate) : void
+  - {static} pagarMulta(biblioteca : Biblioteca, operador : Pessoa, matricula : String, codigoPatrimonio : String) : void
+  - {static} exibirMultas(biblioteca : Biblioteca, operador : Pessoa, matricula : String) : void
+  - {static} demonstrarCadastros(biblioteca : Biblioteca, operador : Pessoa) : void
+  - {static} demonstrarEntradasInvalidas(biblioteca : Biblioteca, operador : Pessoa) : void
+}
+
+abstract class Pessoa {
+  - nome : String
+  - matricula : String
+  + Pessoa(nome : String, matricula : String)
+  + getNome() : String
+  + setNome(nome : String) : void
+  + getMatricula() : String
+  + {abstract} podeRealizarOperacaoAdministrativa() : boolean
+}
+
+abstract class Membro {
+  + {static} PRAZO_PADRAO_DIAS : int = 14
+  - {static} LIMITE_EMPRESTIMOS : int = 3
+  - cadastroValido : boolean
+  - emprestimos : List<Emprestimo>
+  - multas : List<Multa>
+  + Membro(nome : String, matricula : String, cadastroValido : boolean)
+  + {abstract} getTipo() : String
+  + prazoDias() : int
+  + isCadastroValido() : boolean
+  + setCadastroValido(cadastroValido : boolean) : void
+  + getMultas() : List<Multa>
+  + adicionarEmprestimo(emprestimo : Emprestimo) : void
+  + adicionarMulta(multa : Multa) : void
+  + buscarMultaEmAberto(codigoPatrimonio : String) : Multa
+  + contarEmprestimosAbertos() : int
+  + temLimiteDisponivel() : boolean
+  + possuiHistorico() : boolean
+  + podeRealizarOperacaoAdministrativa() : boolean
+}
+
+class Aluno {
+  + Aluno(nome : String, matricula : String, cadastroValido : boolean)
+  + getTipo() : String
+}
+
+class Professor {
+  + {static} PRAZO_PROFESSOR_DIAS : int = 21
+  + Professor(nome : String, matricula : String, cadastroValido : boolean)
+  + getTipo() : String
+  + prazoDias() : int
+}
+
+class Funcionario {
+  + Funcionario(nome : String, matricula : String, cadastroValido : boolean)
+  + getTipo() : String
+}
+
+class Bibliotecario {
+  + Bibliotecario(nome : String, matricula : String)
+  + podeRealizarOperacaoAdministrativa() : boolean
+}
+
+class Livro {
+  - isbn : String
+  - titulo : String
+  - autor : String
+  - exemplares : List<Exemplar>
+  + Livro(isbn : String, titulo : String, autor : String)
+  + getIsbn() : String
+  + getTitulo() : String
+  + setTitulo(titulo : String) : void
+  + getAutor() : String
+  + setAutor(autor : String) : void
+  + getExemplares() : List<Exemplar>
+  + adicionarExemplar(codigoPatrimonio : String) : Exemplar
+  + removerExemplar(exemplar : Exemplar) : void
+  + correspondeAoTermo(termo : String) : boolean
+  + possuiExemplarEmprestado() : boolean
+}
+
+class Exemplar {
+  - codigoPatrimonio : String
+  - livro : Livro
+  - situacao : SituacaoExemplar
+  - estadoConservacao : EstadoConservacao
+  + Exemplar(codigoPatrimonio : String, livro : Livro)
+  + getCodigoPatrimonio() : String
+  + getLivro() : Livro
+  + getSituacao() : SituacaoExemplar
+  + getEstadoConservacao() : EstadoConservacao
+  + podeSerEmprestado() : boolean
+  + marcarComoEmprestado() : void
+  + registrarDevolucao(estado : EstadoConservacao) : void
+  + alterarEstadoConservacao(estado : EstadoConservacao) : void
+}
+
+class Emprestimo {
+  - membro : Membro
+  - exemplar : Exemplar
+  - dataRetirada : LocalDate
+  - dataPrevistaDevolucao : LocalDate
+  - dataDevolucao : LocalDate
+  - ativo : boolean
+  + Emprestimo(membro : Membro, exemplar : Exemplar, dataRetirada : LocalDate)
+  + getMembro() : Membro
+  + getExemplar() : Exemplar
+  + getDataRetirada() : LocalDate
+  + getDataPrevistaDevolucao() : LocalDate
+  + getDataDevolucao() : LocalDate
+  + isAtivo() : boolean
+  + calcularDiasAtraso(data : LocalDate) : int
+  + encerrar(data : LocalDate) : void
+}
+
+class Multa {
+  - membro : Membro
+  - emprestimo : Emprestimo
+  - diasAtraso : int
+  - valorTotal : double
+  - situacaoPagamento : SituacaoPagamento
+  + Multa(emprestimo : Emprestimo, diasAtraso : int, valorDiario : double)
+  + getMembro() : Membro
+  + getEmprestimo() : Emprestimo
+  + getDiasAtraso() : int
+  + getValorTotal() : double
+  + getSituacaoPagamento() : SituacaoPagamento
+  + registrarPagamento() : void
+}
+
+class Reserva {
+  - livro : Livro
+  - membro : Membro
+  - dataReserva : LocalDate
+  + Reserva(livro : Livro, membro : Membro, dataReserva : LocalDate)
+  + getLivro() : Livro
+  + getMembro() : Membro
+  + getDataReserva() : LocalDate
+}
+
+class Biblioteca {
+  - livros : List<Livro>
+  - membros : List<Membro>
+  - emprestimos : List<Emprestimo>
+  - reservas : List<Reserva>
+  - valorDiarioMulta : double
+  + Biblioteca(valorDiarioMulta : double)
+  .. Livros ..
+  + cadastrarLivro(operador : Pessoa, livro : Livro) : void
+  + consultarAcervo(termo : String) : List<Livro>
+  + atualizarLivro(operador : Pessoa, isbn : String, titulo : String, autor : String) : void
+  + removerLivro(operador : Pessoa, isbn : String) : void
+  .. Exemplares ..
+  + cadastrarExemplar(operador : Pessoa, isbn : String, codigoPatrimonio : String) : Exemplar
+  + consultarExemplar(operador : Pessoa, codigoPatrimonio : String) : Exemplar
+  + alterarEstadoConservacao(operador : Pessoa, codigoPatrimonio : String, estado : EstadoConservacao) : void
+  + removerExemplar(operador : Pessoa, codigoPatrimonio : String) : void
+  .. Membros ..
+  + cadastrarMembro(operador : Pessoa, membro : Membro) : void
+  + consultarMembro(operador : Pessoa, matricula : String) : Membro
+  + atualizarMembro(operador : Pessoa, matricula : String, nome : String, cadastroValido : boolean) : void
+  + removerMembro(operador : Pessoa, matricula : String) : void
+  .. Operações ..
+  + registrarEmprestimo(operador : Pessoa, matricula : String, codigoPatrimonio : String, dataRetirada : LocalDate) : Emprestimo
+  + registrarDevolucao(operador : Pessoa, codigoPatrimonio : String, dataDevolucao : LocalDate, estado : EstadoConservacao) : void
+  + registrarPagamentoMulta(operador : Pessoa, matricula : String, codigoPatrimonio : String) : void
+  + registrarReserva(matricula : String, isbn : String, dataReserva : LocalDate) : Reserva
+  .. Auxiliares ..
+  - verificarPermissao(operador : Pessoa) : void
+  - exigirTexto(valor : String, campo : String) : void
+  - buscarMembro(matricula : String) : Membro
+  - buscarLivro(isbn : String) : Livro
+  - buscarExemplar(codigoPatrimonio : String) : Exemplar
+  - buscarEmprestimoAtivo(exemplar : Exemplar) : Emprestimo
+  - exemplarPossuiHistorico(exemplar : Exemplar) : boolean
+  - livroPossuiHistorico(livro : Livro) : boolean
+  - livroPossuiReserva(livro : Livro) : boolean
+  - membroPossuiReserva(membro : Membro) : boolean
+  - membroJaReservou(membro : Membro, livro : Livro) : boolean
+}
+
+class RegraDeNegocioException {
+  + RegraDeNegocioException(mensagem : String)
+}
+
+enum SituacaoExemplar {
+  DISPONIVEL
+  EMPRESTADO
+  INDISPONIVEL
+}
+
+enum EstadoConservacao {
+  BOM
+  DANIFICADO
+}
+
+enum SituacaoPagamento {
+  EM_ABERTO
+  PAGO
+}
+
+Pessoa <|-- Membro
+Membro <|-- Aluno
+Membro <|-- Professor
+Membro <|-- Funcionario
+Pessoa <|-- Bibliotecario
+Exception <|-- RegraDeNegocioException
+
+Livro "1" *-- "0..*" Exemplar : possui >
+Membro "1" -- "0..*" Emprestimo : realiza >
+Emprestimo "0..*" --> "1" Exemplar : refere-se a >
+Emprestimo ..> Membro : consulta prazoDias()
+Membro "1" -- "0..*" Multa : deve >
+Multa "0..1" --> "1" Emprestimo : gerada por >
+Reserva "0..*" --> "1" Livro : reserva >
+Reserva "0..*" --> "1" Membro : feita por >
+
+Biblioteca "1" o-- "0..*" Livro : acervo
+Biblioteca "1" o-- "0..*" Membro : cadastra
+Biblioteca "1" *-- "0..*" Emprestimo : registra
+Biblioteca "1" *-- "0..*" Reserva : registra
+Biblioteca ..> Pessoa : operador
+Biblioteca ..> RegraDeNegocioException : lança
+Main ..> Biblioteca : usa
+
+Exemplar --> SituacaoExemplar
+Exemplar --> EstadoConservacao
+Multa --> SituacaoPagamento
+
+note "Um exemplar tem no máximo\n1 empréstimo ativo (RN03)" as N1
+N1 .. Emprestimo
+
+note "Membro.emprestimos e Biblioteca.emprestimos\nguardam os mesmos objetos.\nSó registrarEmprestimo adiciona nas duas." as N2
+N2 .. Biblioteca
+
+note "Remoção só é permitida sem histórico:\nexemplar sem empréstimos;\nlivro sem exemplares com histórico e sem reservas;\nmembro sem empréstimos, multas e reservas." as N3
+N3 .. Biblioteca
+@enduml

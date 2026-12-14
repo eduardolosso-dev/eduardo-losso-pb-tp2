@@ -1,0 +1,24 @@
+@startuml
+title UC01 – Consultar acervo (Diagrama de Comunicação)
+allowmixing
+actor "Membro" as Ator
+object ":Main" as Main
+object "biblioteca : Biblioteca" as Bib
+object "livro[i] : Livro" as Livro
+object "exemplar[j] : Exemplar" as Ex
+
+Ator --> Main : "1: informa título, autor ou ISBN"
+Main --> Bib : "2: consultarAcervo(termo)"
+Bib --> Livro : "2.1 *[para cada livro]: correspondeAoTermo(termo)"
+Bib --> Bib : "2.2 [corresponde]: resultado.add(livro[i])"
+Bib --> Main : "2.3: retorna List<Livro> resultado"
+Main --> Ator : "3 [resultado vazio]: exibe 'Nenhum resultado encontrado'\n11 [resultado não vazio]: exibe livros e exemplares"
+Main --> Livro : "4 *[para cada livro do resultado]: getTitulo()\n5: getAutor()\n6: getIsbn()\n7: getExemplares()"
+Main --> Ex : "8 *[para cada exemplar do livro]: getCodigoPatrimonio()\n9: getSituacao()\n10: getEstadoConservacao()"
+
+note bottom of Main
+  A decisão entre 3 e 4–11 ocorre após o retorno 2.3.
+  As mensagens 4 a 11 só ocorrem se o resultado não estiver vazio.
+  Exemplares emprestados, danificados ou indisponíveis também são exibidos (RF04).
+end note
+@enduml
